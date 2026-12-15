@@ -1,55 +1,224 @@
-<!DOCTYPE html>
+\<!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kies-je-Eend</title>
+    <title>Vang de Sterren!</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            margin: 20px;
-            text-align: center;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
         }
-        .container {
-            max-width: 400px;
-            margin: auto;
+
+        h1 {
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px #000;
         }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            border: 4px solid #ecf0f1;
+            border-radius: 8px;
+            background: linear-gradient(to bottom, #87CEEB, #E0F7FA); /* Hemel gradient */
+            overflow: hidden;
+            cursor: none; /* Verbergt de muis binnen het spel */
+        }
+
+        #score-board {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none; /* Standaard verborgen */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        #game-over-screen h2 {
+            font-size: 40px;
+            color: #e74c3c;
+            margin: 0;
+        }
+
+        #final-score {
+            font-size: 24px;
+            margin: 10px 0;
+            color: #f1c40f;
+        }
+
         button {
-            padding: 10px 20px;
-            font-size: 16px;
-            cursor: pointer;
-        }
-        #result {
-            margin-top: 20px;
+            padding: 15px 30px;
             font-size: 18px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            background-color: #2ecc71;
+        }
+
+        .item {
+            position: absolute;
+            font-size: 30px;
+            user-select: none;
+        }
+
+        #player {
+            position: absolute;
+            bottom: 10px;
+            font-size: 40px;
+            transform: translateX(-50%);
+            transition: left 0.05s linear;
+            z-index: 5;
         }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Kies-je-Eend</h1>
-    
-    <p>Welke optie kiest je?</p>
-    
-    <button onclick="checkAnswer('Eend')">Eend</button>
-    <button onclick="checkAnswer('Fruit')">Fruit</button>
-    <button onclick="checkAnswer('Kerstboom')">Kerstboom</button>
-    
-    <div id="result"></div>
+    <h1>⭐ Vang de Sterren! ⭐</h1>
+    <p>Beweeg je muis om te vangen. Vermijd de 💣!</p>
 
-</div>
+    <div id="game-container">
+        <div id="score-board">Score: 0</div>
+        <div id="player">🚗</div>
+        
+        <!-- Game Over Scherm -->
+        <div id="game-over-screen">
+            <h2>SPEL VOORBIJ!</h2>
+            <p id="final-score">Jouw score: 0</p>
+            <button onclick="startGame()">Opnieuw Spelen</button>
+        </div>
+    </div>
 
-<script>
-    function checkAnswer(answer) {
-        const correctAnswer = 'Eend';
-        if (answer === correctAnswer) {
-            document.getElementById('result').innerHTML = 'Gefeliciteerd! Je hebt het juiste antwoord gegeven.';
-        } else {
-            document.getElementById('result').innerHTML = 'Sorry, dat is niet de juiste keuze. Probeer opnieuw.';
+    <script>
+        const container = document.getElementById('game-container');
+        const player = document.getElementById('player');
+        const scoreBoard = document.getElementById('score-board');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScoreDisplay = document.getElementById('final-score');
+
+        // Spel variabelen
+        let score = 0;
+        let gameRunning = false;
+        let spawnRate = 1000; // Milliseconden tussen items
+        let fallSpeed = 3; // Pixels per frame
+        let gameLoop;
+        let spawner;
+        let items = []; // Array om vallende items op te slaan
+
+        // Instellingen
+        const containerWidth = 600;
+        const containerHeight = 400;
+        
+        // Pas de grootte van het container aan
+        container.style.width = containerWidth + 'px';
+        container.style.height = containerHeight + 'px';
+
+        // Muisbeweging om het karretje te besturen
+        container.addEventListener('mousemove', (e) => {
+            if (!gameRunning) return;
+            
+            const rect = container.getBoundingClientRect();
+            let mouseX = e.clientX - rect.left;
+            
+            // Zorg dat het karretje niet buiten het scherm gaat
+            if (mouseX < 20) mouseX = 20;
+            if (mouseX > containerWidth - 20) mouseX = containerWidth - 20;
+
+            player.style.left = mouseX + 'px';
+        });
+
+        function startGame() {
+            // Reset alles
+            score = 0;
+            fallSpeed = 3;
+            spawnRate = 1000;
+            items.forEach(item => item.element.remove());
+            items = [];
+            gameRunning = true;
+            
+            scoreBoard.innerText = 'Score: ' + score;
+            gameOverScreen.style.display = 'none';
+            
+            // Start de loops
+            clearInterval(gameLoop);
+            clearInterval(spawner);
+            
+            gameLoop = setInterval(updateGame, 20); // 50 frames per seconde
+            spawner = setInterval(spawnItem, spawnRate);
         }
-    }
-</script>
 
-</body>
-</html>
+        function spawnItem() {
+            if (!gameRunning) return;
+
+            const item = document.createElement('div');
+            item.classList.add('item');
+            
+            // 80% kans op ster, 20% kans op bom
+            const isBomb = Math.random() < 0.2;
+            item.innerText = isBomb ? '💣' : '⭐';
+            item.dataset.type = isBomb ? 'bomb' : 'star';
+
+            // Willekeurige X positie
+            const randomX = Math.floor(Math.random() * (containerWidth - 40));
+            item.style.left = randomX + 'px';
+            item.style.top = '-40px';
+
+            container.appendChild(item);
+            items.push({ element: item, y: -40 });
+
+            // Verhoog moeilijkheid geleidelijk
+            if (spawnRate > 300) spawnRate -= 10;
+            if (fallSpeed < 10) fallSpeed += 0.05;
+            
+            // Update spawn timer
+            clearInterval(spawner);
+            spawner = setInterval(spawnItem, spawnRate);
+        }
+
+        function updateGame() {
+            if (!gameRunning) return;
+
+            // Update positie van alle items
+            for (let i = 0; i < items.length; i++) {
+                let itemObj = items[i];
+                itemObj.y += fallSpeed;
+                itemObj.element.style.top = itemObj.y + 'px';
+
+                // Check collision (botsing)
+                if (checkCollision(player, itemObj.element)) {
+                    if (itemObj.element.dataset.type === 'star') {
+                        score += 10;
+                        scoreBoard.innerText = 'Score: ' + score;
