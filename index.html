@@ -1,4 +1,4 @@
-\<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
@@ -8,9 +8,9 @@
         body {
             margin: 0;
             padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #2c3e50;
+            background-color: #222;
             color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -19,206 +19,296 @@
             overflow: hidden;
         }
 
-        h1 {
-            margin-bottom: 10px;
-            text-shadow: 2px 2px 4px #000;
-        }
-
-        #game-container {
+        h1 { margin-bottom: 10px; font-size: 24px; color: #ffd700; }
+        
+        #gameContainer {
             position: relative;
             box-shadow: 0 0 20px rgba(0,0,0,0.5);
-            border: 4px solid #ecf0f1;
+            border: 4px solid #444;
             border-radius: 8px;
-            background: linear-gradient(to bottom, #87CEEB, #E0F7FA); /* Hemel gradient */
-            overflow: hidden;
-            cursor: none; /* Verbergt de muis binnen het spel */
         }
 
-        #score-board {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            font-size: 20px;
-            font-weight: bold;
-            color: #333;
-            z-index: 10;
-            background: rgba(255, 255, 255, 0.7);
-            padding: 5px 10px;
-            border-radius: 5px;
+        canvas {
+            background: linear-gradient(to bottom, #1a2a6c, #b21f1f, #fdbb2d); /* Mooie lucht achtergrond */
+            display: block;
         }
 
-        #game-over-screen {
+        #ui-layer {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.85);
-            display: none; /* Standaard verborgen */
+            pointer-events: none; /* Klikken gaat door de laag heen */
+            display: flex;
             flex-direction: column;
-            align-items: center;
             justify-content: center;
-            z-index: 20;
+            align-items: center;
         }
 
-        #game-over-screen h2 {
-            font-size: 40px;
-            color: #e74c3c;
-            margin: 0;
-        }
+        .hidden { display: none !important; }
 
-        #final-score {
-            font-size: 24px;
-            margin: 10px 0;
-            color: #f1c40f;
+        #startScreen, #gameOverScreen {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            pointer-events: auto;
         }
 
         button {
-            padding: 15px 30px;
-            font-size: 18px;
-            background-color: #27ae60;
-            color: white;
+            background-color: #ffd700;
             border: none;
-            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
             cursor: pointer;
-            transition: background 0.3s;
-            margin-top: 20px;
+            border-radius: 5px;
+            margin-top: 10px;
+            transition: transform 0.1s;
         }
 
-        button:hover {
-            background-color: #2ecc71;
-        }
+        button:hover { transform: scale(1.05); background-color: #ffea70; }
 
-        .item {
+        #scoreBoard {
             position: absolute;
-            font-size: 30px;
-            user-select: none;
+            top: 10px;
+            left: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
         }
 
-        #player {
+        #lives {
             position: absolute;
-            bottom: 10px;
-            font-size: 40px;
-            transform: translateX(-50%);
-            transition: left 0.05s linear;
-            z-index: 5;
+            top: 10px;
+            right: 10px;
+            font-size: 20px;
+            color: #ff6b6b;
+            text-shadow: 1px 1px 2px black;
         }
     </style>
 </head>
 <body>
 
-    <h1>⭐ Vang de Sterren! ⭐</h1>
-    <p>Beweeg je muis om te vangen. Vermijd de 💣!</p>
+    <h1>⭐ Vang de Sterren ⭐</h1>
 
-    <div id="game-container">
-        <div id="score-board">Score: 0</div>
-        <div id="player">🚗</div>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
         
-        <!-- Game Over Scherm -->
-        <div id="game-over-screen">
-            <h2>SPEL VOORBIJ!</h2>
-            <p id="final-score">Jouw score: 0</p>
-            <button onclick="startGame()">Opnieuw Spelen</button>
+        <div id="scoreBoard">Score: 0</div>
+        <div id="lives">❤️❤️❤️</div>
+
+        <div id="ui-layer">
+            <div id="startScreen">
+                <h2>Klaar om te spelen?</h2>
+                <p>Gebruik de <b>Pijltjes</b> of <b>Muis</b> om te bewegen.</p>
+                <p>Vang de sterren, vermijd de rode bommen!</p>
+                <button onclick="startGame()">Start Game</button>
+            </div>
+
+            <div id="gameOverScreen" class="hidden">
+                <h2 style="color: #ff6b6b">Game Over!</h2>
+                <p>Eindscore: <span id="finalScore">0</span></p>
+                <button onclick="startGame()">Opnieuw Spelen</button>
+            </div>
         </div>
     </div>
 
     <script>
-        const container = document.getElementById('game-container');
-        const player = document.getElementById('player');
-        const scoreBoard = document.getElementById('score-board');
-        const gameOverScreen = document.getElementById('game-over-screen');
-        const finalScoreDisplay = document.getElementById('final-score');
-
-        // Spel variabelen
-        let score = 0;
-        let gameRunning = false;
-        let spawnRate = 1000; // Milliseconden tussen items
-        let fallSpeed = 3; // Pixels per frame
-        let gameLoop;
-        let spawner;
-        let items = []; // Array om vallende items op te slaan
-
-        // Instellingen
-        const containerWidth = 600;
-        const containerHeight = 400;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
         
-        // Pas de grootte van het container aan
-        container.style.width = containerWidth + 'px';
-        container.style.height = containerHeight + 'px';
+        // Game variabelen
+        let gameRunning = false;
+        let score = 0;
+        let lives = 3;
+        let animationId;
+        let frameCount = 0;
 
-        // Muisbeweging om het karretje te besturen
-        container.addEventListener('mousemove', (e) => {
-            if (!gameRunning) return;
-            
-            const rect = container.getBoundingClientRect();
-            let mouseX = e.clientX - rect.left;
-            
-            // Zorg dat het karretje niet buiten het scherm gaat
-            if (mouseX < 20) mouseX = 20;
-            if (mouseX > containerWidth - 20) mouseX = containerWidth - 20;
+        // Speler (Het mandje)
+        const player = {
+            x: canvas.width / 2 - 25,
+            y: canvas.height - 50,
+            width: 50,
+            height: 20,
+            color: '#fff',
+            speed: 7
+        };
 
-            player.style.left = mouseX + 'px';
+        // Items die vallen
+        let items = [];
+        
+        // Inputs
+        let keys = {};
+        let mouseX = null;
+
+        // Event Listeners voor bediening
+        document.addEventListener('keydown', (e) => keys[e.key] = true);
+        document.addEventListener('keyup', (e) => keys[e.key] = false);
+        
+        // Muisbediening (makkelijker voor beginners)
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
         });
 
         function startGame() {
-            // Reset alles
-            score = 0;
-            fallSpeed = 3;
-            spawnRate = 1000;
-            items.forEach(item => item.element.remove());
-            items = [];
+            // Reset variabelen
             gameRunning = true;
+            score = 0;
+            lives = 3;
+            items = [];
+            frameCount = 0;
+            mouseX = null;
             
-            scoreBoard.innerText = 'Score: ' + score;
-            gameOverScreen.style.display = 'none';
-            
-            // Start de loops
-            clearInterval(gameLoop);
-            clearInterval(spawner);
-            
-            gameLoop = setInterval(updateGame, 20); // 50 frames per seconde
-            spawner = setInterval(spawnItem, spawnRate);
+            // Update UI
+            document.getElementById('scoreBoard').innerText = 'Score: ' + score;
+            updateLivesDisplay();
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+
+            // Start lus
+            if (animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+
+        function updateLivesDisplay() {
+            let hearts = '';
+            for(let i=0; i<lives; i++) hearts += '❤️';
+            document.getElementById('lives').innerText = hearts;
         }
 
         function spawnItem() {
-            if (!gameRunning) return;
-
-            const item = document.createElement('div');
-            item.classList.add('item');
-            
-            // 80% kans op ster, 20% kans op bom
-            const isBomb = Math.random() < 0.2;
-            item.innerText = isBomb ? '💣' : '⭐';
-            item.dataset.type = isBomb ? 'bomb' : 'star';
-
-            // Willekeurige X positie
-            const randomX = Math.floor(Math.random() * (containerWidth - 40));
-            item.style.left = randomX + 'px';
-            item.style.top = '-40px';
-
-            container.appendChild(item);
-            items.push({ element: item, y: -40 });
-
-            // Verhoog moeilijkheid geleidelijk
-            if (spawnRate > 300) spawnRate -= 10;
-            if (fallSpeed < 10) fallSpeed += 0.05;
-            
-            // Update spawn timer
-            clearInterval(spawner);
-            spawner = setInterval(spawnItem, spawnRate);
+            // Spawnrate: elke 40 frames (wordt sneller na verloop van tijd, maar we houden het simpel)
+            if (frameCount % 40 === 0) {
+                const isBomb = Math.random() < 0.3; // 30% kans op een bom
+                const size = 15;
+                const x = Math.random() * (canvas.width - size);
+                
+                items.push({
+                    x: x,
+                    y: -size,
+                    size: size,
+                    type: isBomb ? 'bomb' : 'star',
+                    speed: Math.random() * 2 + 2 + (score * 0.1) // Wordt iets sneller als je score hoger wordt
+                });
+            }
         }
 
-        function updateGame() {
+        function update() {
             if (!gameRunning) return;
 
-            // Update positie van alle items
-            for (let i = 0; i < items.length; i++) {
-                let itemObj = items[i];
-                itemObj.y += fallSpeed;
-                itemObj.element.style.top = itemObj.y + 'px';
+            // 1. Speler bewegen (Toetsenbord)
+            if (keys['ArrowLeft'] && player.x > 0) player.x -= player.speed;
+            if (keys['ArrowRight'] && player.x < canvas.width - player.width) player.x += player.speed;
 
-                // Check collision (botsing)
-                if (checkCollision(player, itemObj.element)) {
-                    if (itemObj.element.dataset.type === 'star') {
+            // 2. Speler bewegen (Muis - als er bewogen wordt)
+            if (mouseX !== null) {
+                // Centreer speler op muis
+                player.x = mouseX - player.width / 2;
+                // Grenzen controleren
+                if (player.x < 0) player.x = 0;
+                if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+            }
+
+            // 3. Items updaten
+            for (let i = 0; i < items.length; i++) {
+                let item = items[i];
+                item.y += item.speed;
+
+                // Collision Detection (Botsing met speler)
+                if (
+                    item.x < player.x + player.width &&
+                    item.x + item.size > player.x &&
+                    item.y < player.y + player.height &&
+                    item.y + item.size > player.y
+                ) {
+                    // Botsing!
+                    if (item.type === 'star') {
                         score += 10;
-                        scoreBoard.innerText = 'Score: ' + score;
+                        document.getElementById('scoreBoard').innerText = 'Score: ' + score;
+                        items.splice(i, 1); // Verwijder item
+                        i--;
+                    } else {
+                        lives--;
+                        updateLivesDisplay();
+                        items.splice(i, 1); // Verwijder item
+                        i--;
+                        
+                        // Schud effect (visueel)
+                        canvas.style.transform = "translateX(5px)";
+                        setTimeout(() => canvas.style.transform = "translateX(0)", 50);
+
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    }
+                } 
+                // Item valt van het scherm (gemist)
+                else if (item.y > canvas.height) {
+                    items.splice(i, 1);
+                    i--;
+                }
+            }
+
+            frameCount++;
+            spawnItem();
+        }
+
+        function draw() {
+            // Leegmaken van canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Teken Speler
+            ctx.fillStyle = player.color;
+            // Teken een simpel mandje/hoekje
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            // Randje om het leuker te maken
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(player.x, player.y, player.width, player.height);
+
+            // Teken Items
+            for (let item of items) {
+                if (item.type === 'star') {
+                    ctx.fillStyle = '#ffd700'; // Goud
+                    ctx.beginPath();
+                    ctx.arc(item.x + item.size/2, item.y + item.size/2, item.size/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Glans effect
+                    ctx.fillStyle = 'white';
+                    ctx.beginPath();
+                    ctx.arc(item.x + item.size/2 - 3, item.y + item.size/2 - 3, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#ff4757'; // Rood
+                    ctx.beginPath();
+                    ctx.arc(item.x + item.size/2, item.y + item.size/2, item.size/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Gevaarlijk symbool
+                    ctx.fillStyle = 'black';
+                    ctx.font = '12px Arial';
+                    ctx.fillText('!', item.x + item.size/2 - 2, item.y + item.size/2 + 4);
+                }
+            }
+        }
+
+        function gameLoop() {
+            if (gameRunning) {
+                update();
+                draw();
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').innerText = score;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
