@@ -3,44 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roodkapje</title>
+    <title>Kies-je-Eend</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             margin: 20px;
-        }
-        h1 {
-            color: #333;
-        }
-        p {
-            line-height: 1.6;
+            text-align: center;
         }
         .container {
-            max-width: 800px;
+            max-width: 400px;
             margin: auto;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Roodkapje</h1>
+    <h1>Kies-je-Eend</h1>
     
-    <p>Het was een dag vol verdriet, als roodcapje uiteindelijk opende zijn ogen en ontdekte dat hij in een verlaten huis lag. Hij had het gevoeld, als hij een lange slaap hield, maar nu wist hij niet meer wat er was gebeurd. Hij wilde weer thuis zijn, en hij kon zich niet herinneren waar hij vandaan kwam.</p>
-
-    <h2>De Oorsprong</h2>
+    <p>Welke optie kiest je?</p>
     
-    <p>Het verhaal begint in een klein huisje, dat opgepakt was door een oude vrouw. Ze had het huisjes verkocht en wilde niemand meer bijzien. Het huis was oud en kleurloos, maar roodcapje was blij met zijn nieuwe thuis.</p>
-
-    <h2>De Oorsprong</h2>
+    <button onclick="checkAnswer('Eend')">Eend</button>
+    <button onclick="checkAnswer('Fruit')">Fruit</button>
+    <button onclick="checkAnswer('Kerstboom')">Kerstboom</button>
     
-    <p>Het verhaal begint in een klein huisje, dat opgepakt was door een oude vrouw. Ze had het huisjes verkocht en wilde niemand meer bijzien. Het huis was oud en kleurloos, maar roodcapje was blij met zijn nieuwe thuis.</p>
-
-    <h2>De Oorsprong</h2>
-    
-    <p>Het verhaal begint in een klein huisje, dat opgepakt was door een oude vrouw. Ze had het huisjes verkocht en wilde niemand meer bijzien. Het huis was oud en kleurloos, maar roodcapje was blij met zijn nieuwe thuis.</p>
+    <div id="result"></div>
 
 </div>
+
+<script>
+    function checkAnswer(answer) {
+        const correctAnswer = 'Eend';
+        if (answer === correctAnswer) {
+            document.getElementById('result').innerHTML = 'Gefeliciteerd! Je hebt het juiste antwoord gegeven.';
+        } else {
+            document.getElementById('result').innerHTML = 'Sorry, dat is niet de juiste keuze. Probeer opnieuw.';
+        }
+    }
+</script>
 
 </body>
 </html>
